@@ -17,10 +17,18 @@ export const initializeStreamingServer = (server: http.Server) => {
 	ws.on('request', async (request) => {
 		const q = qs.parse(request.resourceURL.query as string);
 
-		// TODO: トークンが間違ってるなどしてauthenticateに失敗したら
-		// コネクション切断するなりエラーメッセージ返すなりする
-		// (現状はエラーがキャッチされておらずサーバーのログに流れて邪魔なので)
-		const [user, app] = await authenticate(q.i as string);
+		let user;
+		let app;
+		try {
+			[user, app] = await authenticate(q.i as string);
+		} catch {
+			request.reject(401);
+			return;
+		}
+		if (app && !app.permission.includes('read:account')) {
+			request.reject(403);
+			return;
+		}
 
 		if (user?.isSuspended) {
 			request.reject(400);

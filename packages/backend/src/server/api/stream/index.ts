@@ -276,6 +276,10 @@ export default class Connection {
 			return;
 		}
 
+		const channelConstructor = (channels as any)[channel];
+		if (this.token && ((channelConstructor.kind && !this.token.permission.includes(channelConstructor.kind))
+			|| (!channelConstructor.kind && channelConstructor.requireCredential))) return;
+
 		// 共有可能チャンネルに接続しようとしていて、かつそのチャンネルに既に接続していたら無意味なので無視
 		if ((channels as any)[channel].shouldShare && this.channels.some(c => c.chName === channel)) {
 			return;

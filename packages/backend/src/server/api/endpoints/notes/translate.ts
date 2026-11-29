@@ -9,6 +9,7 @@ import { getNote } from '../../common/getters.js';
 import define from '../../define.js';
 
 export const meta = {
+	kind: 'read:account',
 	tags: ['notes'],
 
 	requireCredential: false,

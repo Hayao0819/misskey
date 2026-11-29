@@ -2,6 +2,7 @@ import { NoteFavorites, Notes, NoteThreadMutings, NoteWatchings } from '@/models
 import define from '../../define.js';
 
 export const meta = {
+	kind: 'read:account',
 	tags: ['notes'],
 
 	requireCredential: true,

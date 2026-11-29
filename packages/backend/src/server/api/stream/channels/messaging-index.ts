@@ -4,6 +4,7 @@ export default class extends Channel {
 	public readonly chName = 'messagingIndex';
 	public static shouldShare = true;
 	public static requireCredential = true;
+	public static kind = 'read:messaging';
 
 	public async init(params: any) {
 		// Subscribe messaging index stream

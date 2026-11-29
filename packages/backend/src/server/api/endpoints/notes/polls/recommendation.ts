@@ -3,6 +3,7 @@ import { Polls, Mutings, Notes, PollVotes } from '@/models/index.js';
 import define from '../../../define.js';
 
 export const meta = {
+	kind: 'read:account',
 	tags: ['notes'],
 
 	requireCredential: true,

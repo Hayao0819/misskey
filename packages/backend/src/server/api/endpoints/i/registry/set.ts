@@ -4,6 +4,7 @@ import { RegistryItems } from '@/models/index.js';
 import { genId } from '@/misc/gen-id.js';
 
 export const meta = {
+	kind: 'write:account',
 	requireCredential: true,
 
 	secure: true,

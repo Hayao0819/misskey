@@ -85,7 +85,8 @@ export default async (endpoint: string, user: CacheableLocalUser | null | undefi
 		throw new ApiError(accessDenied, { reason: 'You are not a moderator.' });
 	}
 
-	if (token && ep.meta.kind && !token.permission.some(p => p === ep.meta.kind)) {
+	if (token && ((ep.meta.kind && !token.permission.some(p => p === ep.meta.kind))
+		|| (!ep.meta.kind && (ep.meta.requireCredential || ep.meta.requireModerator || ep.meta.requireAdmin)))) {
 		throw new ApiError({
 			message: 'Your app does not have the necessary permissions to use this endpoint.',
 			code: 'PERMISSION_DENIED',

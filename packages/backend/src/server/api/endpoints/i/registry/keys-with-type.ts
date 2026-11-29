@@ -2,6 +2,7 @@ import define from '../../../define.js';
 import { RegistryItems } from '@/models/index.js';
 
 export const meta = {
+	kind: 'read:account',
 	requireCredential: true,
 
 	secure: true,

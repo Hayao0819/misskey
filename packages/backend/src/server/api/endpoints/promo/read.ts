@@ -5,6 +5,7 @@ import { ApiError } from '../../error.js';
 import { getNote } from '../../common/getters.js';
 
 export const meta = {
+	kind: 'write:account',
 	tags: ['notes'],
 
 	requireCredential: true,

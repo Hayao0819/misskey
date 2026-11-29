@@ -7,6 +7,7 @@ export default class extends Channel {
 	public readonly chName = 'antenna';
 	public static shouldShare = false;
 	public static requireCredential = true;
+	public static kind = 'read:account';
 	private antennaId: string;
 
 	constructor(id: string, connection: Channel['connection']) {

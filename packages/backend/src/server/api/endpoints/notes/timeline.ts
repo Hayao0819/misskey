@@ -12,6 +12,7 @@ import { generateChannelQuery } from '../../common/generate-channel-query.js';
 import { generateBlockedUserQuery } from '../../common/generate-block-query.js';
 
 export const meta = {
+	kind: 'read:account',
 	tags: ['notes'],
 
 	requireCredential: true,

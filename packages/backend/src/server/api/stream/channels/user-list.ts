@@ -7,7 +7,8 @@ import { Packed } from '@/misc/schema.js';
 export default class extends Channel {
 	public readonly chName = 'userList';
 	public static shouldShare = false;
-	public static requireCredential = false;
+	public static requireCredential = true;
+	public static kind = 'read:account';
 	private listId: string;
 	public listUsers: User['id'][] = [];
 	private listUsersClock: NodeJS.Timer;

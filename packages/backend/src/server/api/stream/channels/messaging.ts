@@ -9,6 +9,7 @@ export default class extends Channel {
 	public readonly chName = 'messaging';
 	public static shouldShare = false;
 	public static requireCredential = true;
+	public static kind = 'read:messaging';
 
 	private otherpartyId: string | null;
 	private otherparty: User | null;

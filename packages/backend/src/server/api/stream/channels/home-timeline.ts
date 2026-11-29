@@ -9,6 +9,7 @@ export default class extends Channel {
 	public readonly chName = 'homeTimeline';
 	public static shouldShare = true;
 	public static requireCredential = true;
+	public static kind = 'read:account';
 
 	constructor(id: string, connection: Channel['connection']) {
 		super(id, connection);

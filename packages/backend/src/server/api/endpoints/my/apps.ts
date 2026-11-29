@@ -2,6 +2,7 @@ import define from '../../define.js';
 import { Apps } from '@/models/index.js';
 
 export const meta = {
+	kind: 'read:account',
 	tags: ['account', 'app'],
 
 	requireCredential: true,

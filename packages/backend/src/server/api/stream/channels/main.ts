@@ -6,6 +6,7 @@ export default class extends Channel {
 	public readonly chName = 'main';
 	public static shouldShare = true;
 	public static requireCredential = true;
+	public static kind = 'read:account';
 
 	public async init(params: any) {
 		// Subscribe main stream channel

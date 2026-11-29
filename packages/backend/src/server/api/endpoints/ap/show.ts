@@ -15,6 +15,7 @@ import ms from 'ms';
 import { SchemaType } from '@/misc/schema.js';
 
 export const meta = {
+	kind: 'read:account',
 	tags: ['federation'],
 
 	requireCredential: true,

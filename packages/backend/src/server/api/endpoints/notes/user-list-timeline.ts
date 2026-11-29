@@ -7,6 +7,7 @@ import { makePaginationQuery } from '../../common/make-pagination-query.js';
 import { generateVisibilityQuery } from '../../common/generate-visibility-query.js';
 
 export const meta = {
+	kind: 'read:account',
 	tags: ['notes', 'lists'],
 
 	requireCredential: true,

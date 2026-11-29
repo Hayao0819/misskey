@@ -3,6 +3,7 @@ import { RegistryItems } from '@/models/index.js';
 import { ApiError } from '../../../error.js';
 
 export const meta = {
+	kind: 'read:account',
 	requireCredential: true,
 
 	secure: true,

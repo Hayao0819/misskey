@@ -9,6 +9,7 @@ import { generateBlockedUserQuery } from '../../common/generate-block-query.js';
 import { generateMutedNoteThreadQuery } from '../../common/generate-muted-note-thread-query.js';
 
 export const meta = {
+	kind: 'read:account',
 	tags: ['notes'],
 
 	requireCredential: true,

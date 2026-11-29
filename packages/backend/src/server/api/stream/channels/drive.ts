@@ -4,6 +4,7 @@ export default class extends Channel {
 	public readonly chName = 'drive';
 	public static shouldShare = true;
 	public static requireCredential = true;
+	public static kind = 'read:account';
 
 	public async init(params: any) {
 		// Subscribe drive stream

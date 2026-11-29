@@ -10,6 +10,7 @@ export default class extends Channel {
 	public readonly chName = 'hybridTimeline';
 	public static shouldShare = true;
 	public static requireCredential = true;
+	public static kind = 'read:account';
 
 	constructor(id: string, connection: Channel['connection']) {
 		super(id, connection);

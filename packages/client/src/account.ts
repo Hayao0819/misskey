@@ -21,6 +21,8 @@ export const iAmModerator = $i != null && ($i.isAdmin || $i.isModerator);
 export const iAmAdmin = $i != null && $i.isAdmin;
 
 export async function signout() {
+	document.cookie = 'token=; path=/; max-age=0';
+	document.cookie = 'token=; path=/queue; max-age=0';
 	waiting();
 	localStorage.removeItem('account');
 

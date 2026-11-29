@@ -1,8 +1,9 @@
 import config from '@/config/index.js';
-import { Notes, Polls } from '@/models/index.js';
+import { Notes, Polls, Users } from '@/models/index.js';
 import { IPoll } from '@/models/entities/poll.js';
 import Resolver from '../resolver.js';
-import { IObject, IQuestion, isQuestion } from '../type.js';
+import type { IRemoteUser } from '@/models/entities/user.js';
+import { IObject, isQuestion, getOneApId } from '../type.js';
 import { apLogger } from '../logger.js';
 
 export async function extractPollFromQuestion(source: string | IObject, resolver?: Resolver): Promise<IPoll> {
@@ -40,8 +41,9 @@ export async function extractPollFromQuestion(source: string | IObject, resolver
  * @param uri URI of AP Question object
  * @returns true if updated
  */
-export async function updateQuestion(value: any, resolver?: Resolver) {
+export async function updateQuestion(value: string | IObject, actor?: IRemoteUser, resolver?: Resolver) {
 	const uri = typeof value === 'string' ? value : value.id;
+	if (typeof uri !== 'string') throw new Error('uri is null');
 
 	// URIがこのサーバーを指しているならスキップ
 	if (uri.startsWith(config.url + '/')) throw new Error('uri points local');
@@ -52,22 +54,31 @@ export async function updateQuestion(value: any, resolver?: Resolver) {
 
 	const poll = await Polls.findOneBy({ noteId: note.id });
 	if (poll == null) throw new Error('Question is not registed');
+	const user = await Users.findOneBy({ id: poll.userId });
+	if (user == null) throw new Error('Question is not registered');
 	//#endregion
 
 	// resolve new Question object
 	if (resolver == null) resolver = new Resolver();
-	const question = await resolver.resolve(value) as IQuestion;
+	const question = await resolver.resolve(value);
 	apLogger.debug(`fetched question: ${JSON.stringify(question, null, 2)}`);
 
-	if (question.type !== 'Question') throw new Error('object is not a Question');
+	if (!isQuestion(question)) throw new Error('object is not a Question');
 
-	const apChoices = question.oneOf || question.anyOf;
+	const attribution = question.attributedTo ? getOneApId(question.attributedTo) : user.uri;
+	if (attribution !== user.uri || (actor && attribution !== actor.uri)) {
+		throw new Error('Refusing to ingest update for poll by different user');
+	}
+
+	const apChoices = question.oneOf ?? question.anyOf;
+	if (!Array.isArray(apChoices)) throw new Error('invalid apChoices');
 
 	let changed = false;
 
 	for (const choice of poll.choices) {
 		const oldCount = poll.votes[poll.choices.indexOf(choice)];
-		const newCount = apChoices!.filter(ap => ap.name === choice)[0].replies!.totalItems;
+		const newCount = apChoices.find(ap => ap.name === choice)?.replies?.totalItems;
+		if (newCount == null || !Number.isInteger(newCount) || newCount < 0) throw new Error('invalid newCount');
 
 		if (oldCount !== newCount) {
 			changed = true;

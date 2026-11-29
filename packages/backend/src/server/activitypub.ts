@@ -1,6 +1,7 @@
 import Router from '@koa/router';
 import json from 'koa-json-body';
-import httpSignature from '@peertube/http-signature';
+import config from '@/config/index.js';
+import { parseInboxSignature } from '@/misc/verify-http-signature.js';
 
 import { renderActivity } from '@/remote/activitypub/renderer/index.js';
 import renderNote from '@/remote/activitypub/renderer/note.js';
@@ -29,13 +30,13 @@ function inbox(ctx: Router.RouterContext) {
 	let signature;
 
 	try {
-		signature = httpSignature.parseRequest(ctx.req, { 'headers': [] });
+		signature = parseInboxSignature(ctx.req, ctx.request.body.raw, config.host);
 	} catch (e) {
 		ctx.status = 401;
 		return;
 	}
 
-	processInbox(ctx.request.body, signature);
+	processInbox(ctx.request.body.parsed, signature);
 
 	ctx.status = 202;
 }
@@ -59,8 +60,8 @@ export function setResponseType(ctx: Router.RouterContext) {
 }
 
 // inbox
-router.post('/inbox', json(), inbox);
-router.post('/users/:user/inbox', json(), inbox);
+router.post('/inbox', json({ returnRawBody: true, limit: '1mb' }), inbox);
+router.post('/users/:user/inbox', json({ returnRawBody: true, limit: '1mb' }), inbox);
 
 // note
 router.get('/notes/:note', async (ctx, next) => {

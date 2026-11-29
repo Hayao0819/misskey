@@ -20,6 +20,11 @@ You should also include the user name that made the change.
 - fix(backend): 交流のあるユーザーの集計に非公開ノートへの返信が含まれる問題 @kakkokari-gtyih @Hayao0819
 - fix(backend): ワンタイムパスワードの再利用を防ぐように @kakkokari-gtyih @Hayao0819
 - fix(backend): セキュリティキーの所有者を確認するように @Hayao0819
+- fix(backend): メール登録の確認コードが未指定でも仮登録を取得できる問題 @chan-mai @Hayao0819
+- fix(backend): 招待コードを同時に使用できる問題 @kakkokari-gtyih @Hayao0819
+- fix(backend): 連合のフォロー一覧で公開範囲が確認されない問題 @kakkokari-gtyih @Hayao0819
+- fix(backend): ハッシュタグの正規化処理で過大な入力を制限 @kakkokari-gtyih @Hayao0819
+- fix(backend): 画像プロキシの再帰呼び出しを拒否するように @eternal-flame-AD @Hayao0819
 - fix(backend): RSS取得の同時実行数・サイズ・頻度を制限 @samunohito @Hayao0819
 - fix(backend): ストリーミングのノート購読数・チャンネル数を制限 @kakkokari-gtyih @Hayao0819
 - fix(backend): 他のユーザーのアンテナを購読できる問題 @kakkokari-gtyih @Hayao0819
@@ -36,6 +41,7 @@ You should also include the user name that made the change.
 - fix(backend): ActivityPubのレスポンスのContent-Typeを検証するように @tamaina @Hayao0819
 - fix(backend): ActivityPubの取得元と異なるホストのオブジェクトを受け入れる問題を修正 (misskey-dev/misskey#15655) @eternal-flame-AD @Hayao0819
 - fix(backend): ActivityPubのオブジェクトの所有者とCollectionを検証するように @juliajohannesen @Hayao0819
+- fix(backend): リモートノート・ユーザーの元リンクに別ホストを指定できる問題 @juliajohannesen @Hayao0819
 - change(backend): ap/getと絵文字ZIPインポートを管理者のみに制限 @juliajohannesen @kakkokari-gtyih @Hayao0819
 - fix(backend): 投票・お気に入り登録時にノートの公開範囲が確認されない問題を修正 @kakkokari-gtyih @Hayao0819
 - fix(backend): 絵文字ZIPの不正なパス・重複ファイル・過大な展開サイズを拒否するように @kakkokari-gtyih @Hayao0819
@@ -50,6 +56,7 @@ You should also include the user name that made the change.
 - fix(frontend): AiScriptから外部URLや不正なパスにアクセスできる問題を修正 @FineArchs @juliajohannesen @Hayao0819
 - fix(frontend): リンク先の変更が表示に反映されない @Hayao0819
 - fix(frontend): 別ドメインのURLを内部リンクとして扱う問題 @Hayao0819
+- fix(frontend): URLプレビューなどの画像URLからCSSを挿入できる問題 @juliajohannesen @Hayao0819
 - fix(frontend): RSSのURLにクエリが含まれると正しく取得できない @Hayao0819
 - fix(frontend): tms: ステータスバーのRSSでもURLのクエリを保持するように @Hayao0819
 

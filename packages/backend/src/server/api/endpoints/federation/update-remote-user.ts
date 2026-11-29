@@ -6,6 +6,11 @@ export const meta = {
 	tags: ['federation'],
 
 	requireCredential: true,
+	kind: 'read:account',
+	limit: {
+		duration: 60 * 60 * 1000,
+		max: 30,
+	},
 } as const;
 
 export const paramDef = {

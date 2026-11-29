@@ -8,6 +8,11 @@ export default async (ctx: Koa.Context) => {
 
 	const code = body['code'];
 
+	if (typeof code !== 'string') {
+		ctx.status = 400;
+		return;
+	}
+
 	try {
 		const pendingUser = await UserPendings.findOneByOrFail({ code });
 

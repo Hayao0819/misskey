@@ -232,6 +232,20 @@ export default class Connection {
 	}
 
 	private async onNoteStreamMessage(data: StreamMessages['note']['payload']) {
+		const note = data.body;
+		if (note.visibility !== 'public' && note.visibility !== 'home') {
+			if (!this.user) return;
+			if (note.userId !== this.user.id) {
+				if (note.visibility === 'specified') {
+					if (!note.visibleUserIds?.includes(this.user.id)) return;
+				} else if (note.visibility === 'followers') {
+					if (!this.following.has(note.userId) && note.replyUserId !== this.user.id && !note.mentions?.includes(this.user.id)) return;
+				} else {
+					return;
+				}
+			}
+		}
+
 		this.sendMessageToWs('noteUpdated', {
 			id: data.body.id,
 			type: data.type,

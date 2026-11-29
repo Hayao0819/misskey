@@ -89,7 +89,7 @@ export default async (user: { id: User['id']; host: User['host']; }, note: Note,
 		select: ['name', 'host', 'originalUrl', 'publicUrl'],
 	});
 
-	publishNoteStream(note.id, 'reacted', {
+	publishNoteStream(note, 'reacted', {
 		reaction: decodedReaction.reaction,
 		emoji: emoji != null ? {
 			name: emoji.host ? `${emoji.name}@${emoji.host}` : `${emoji.name}@.`,

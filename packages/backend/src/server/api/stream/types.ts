@@ -130,6 +130,11 @@ export interface NoteStreamTypes {
 type NoteStreamEventTypes = {
 	[key in keyof NoteStreamTypes]: {
 		id: Note['id'];
+		userId: Note['userId'];
+		visibility: Note['visibility'];
+		visibleUserIds: Note['visibleUserIds'];
+		replyUserId: Note['replyUserId'];
+		mentions: Note['mentions'];
 		body: NoteStreamTypes[key];
 	};
 };

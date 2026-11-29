@@ -38,7 +38,7 @@ export default async (user: { id: User['id']; host: User['host']; }, note: Note)
 
 	Notes.decrement({ id: note.id }, 'score', 1);
 
-	publishNoteStream(note.id, 'unreacted', {
+	publishNoteStream(note, 'unreacted', {
 		reaction: decodeReaction(exist.reaction).reaction,
 		userId: user.id,
 	});

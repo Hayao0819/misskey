@@ -34,7 +34,7 @@ export default async function(user: { id: User['id']; uri: User['uri']; host: Us
 	}
 
 	if (!quiet) {
-		publishNoteStream(note.id, 'deleted', {
+		publishNoteStream(note, 'deleted', {
 			deletedAt: deletedAt,
 		});
 

@@ -56,9 +56,14 @@ class Publisher {
 		this.publish(`driveStream:${userId}`, type, typeof value === 'undefined' ? null : value);
 	};
 
-	public publishNoteStream = <K extends keyof NoteStreamTypes>(noteId: Note['id'], type: K, value?: NoteStreamTypes[K]): void => {
-		this.publish(`noteStream:${noteId}`, type, {
-			id: noteId,
+	public publishNoteStream = <K extends keyof NoteStreamTypes>(note: Note, type: K, value?: NoteStreamTypes[K]): void => {
+		this.publish(`noteStream:${note.id}`, type, {
+			id: note.id,
+			userId: note.userId,
+			visibility: note.visibility,
+			visibleUserIds: note.visibleUserIds,
+			replyUserId: note.replyUserId,
+			mentions: note.mentions,
 			body: value,
 		});
 	};

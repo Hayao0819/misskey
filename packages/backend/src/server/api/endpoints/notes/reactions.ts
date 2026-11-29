@@ -1,16 +1,14 @@
-import { DeepPartial, FindOptionsWhere } from 'typeorm';
-import { NoteReactions } from '@/models/index.js';
+import { FindOptionsWhere } from 'typeorm';
+import { NoteReactions, Notes } from '@/models/index.js';
 import { NoteReaction } from '@/models/entities/note-reaction.js';
 import define from '../../define.js';
+import { getNote } from '../../common/getters.js';
 import { ApiError } from '../../error.js';
 
 export const meta = {
 	tags: ['notes', 'reactions'],
 
 	requireCredential: false,
-
-	allowGet: true,
-	cacheSec: 60,
 
 	res: {
 		type: 'array',
@@ -46,8 +44,16 @@ export const paramDef = {
 
 // eslint-disable-next-line import/no-default-export
 export default define(meta, paramDef, async (ps, user) => {
+	const note = await getNote(ps.noteId).catch(err => {
+		if (err.id === '9725d0ce-ba28-4dde-95a7-2cbb2c15de24') throw new ApiError(meta.errors.noSuchNote);
+		throw err;
+	});
+	if (!await Notes.isVisibleForMe(note, user?.id ?? null)) {
+		throw new ApiError(meta.errors.noSuchNote);
+	}
+
 	const query = {
-		noteId: ps.noteId,
+		noteId: note.id,
 	} as FindOptionsWhere<NoteReaction>;
 
 	if (ps.type) {

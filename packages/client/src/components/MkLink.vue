@@ -1,8 +1,8 @@
 <template>
-<MkA v-if="props.url.startsWith(local)" ref="selfEl" :class="$style.root" class="xlcxczvw _link" :to="props.url.substring(local.length)" :rel="rel" :title="props.url">
+<MkA v-if="url && isLocal" ref="selfEl" :class="$style.root" class="xlcxczvw _link" :to="url.pathname + url.search + url.hash" :rel="rel" :title="props.url">
 	<slot></slot>
 </MkA>
-<a v-else ref="linkEl" :class="$style.root" class="xlcxczvw _link" :href="props.url" :rel="rel ?? undefined" :title="props.url" target="_blank">
+<a v-else ref="linkEl" :class="$style.root" class="xlcxczvw _link" :href="url?.href" :rel="rel ?? undefined" :title="props.url" target="_blank">
 	<slot></slot>
 	<i :class="$style.icon" class="ti ti-external-link icon"></i>
 </a>
@@ -13,6 +13,7 @@ import { ref, computed, defineAsyncComponent } from 'vue';
 import { url as local } from '@/config';
 import { useTooltip } from '@/scripts/use-tooltip';
 import * as os from '@/os';
+import { tryParseUrl } from '@/scripts/url';
 import MkA from '@/components/global/MkA.vue';
 
 const props = withDefaults(defineProps<{
@@ -21,6 +22,12 @@ const props = withDefaults(defineProps<{
 }>(), {
 	rel: null,
 });
+
+const url = computed(() => {
+	const value = tryParseUrl(props.url);
+	return value && ['http:', 'https:'].includes(value.protocol) ? value : null;
+});
+const isLocal = computed(() => url.value?.origin === new URL(local).origin);
 
 const selfEl = ref<InstanceType<typeof MkA>>();
 const linkEl = ref<HTMLAnchorElement>();

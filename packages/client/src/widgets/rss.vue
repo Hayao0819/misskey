@@ -51,7 +51,7 @@ const items = ref([]);
 const fetching = ref(true);
 
 const tick = () => {
-	fetch(`/api/fetch-rss?url=${widgetProps.url}`, {}).then(res => {
+	fetch(`/api/fetch-rss?url=${encodeURIComponent(widgetProps.url)}`, {}).then(res => {
 		res.json().then(feed => {
 			items.value = feed.items.filter((item) => {
 				if (!item.link) return false;

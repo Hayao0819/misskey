@@ -1,5 +1,5 @@
 <template>
-<MkA v-if="props.url.startsWith(local)" ref="selfEl" :class="$style.root" class="ieqqeuvs _link" :to="props.url.substring(local.length)" :rel="rel" @contextmenu.stop="() => {}">
+<MkA v-if="isLocal" ref="selfEl" :class="$style.root" class="ieqqeuvs _link" :to="url.pathname + url.search + url.hash" :rel="rel" @contextmenu.stop="() => {}">
 	<span v-if="pathname === '/'" :class="$style.self" class="self">{{ hostname }}</span>
 	<span v-if="pathname" :class="$style.pathname" class="pathname">{{ pathname.substring(1) }}</span>
 	<span v-if="query" :class="$style.query" class="query">{{ query }}</span>
@@ -37,15 +37,19 @@ const linkEl = ref<HTMLAnchorElement>();
 
 const el = computed(() => selfEl.value?.getAnchorElement() ?? linkEl.value ?? null);
 
-const url = new URL(props.url);
-if (!['http:', 'https:'].includes(url.protocol)) throw new Error('invalid url');
+const url = computed(() => {
+	const value = new URL(props.url);
+	if (!['http:', 'https:'].includes(value.protocol)) throw new Error('invalid url');
+	return value;
+});
+const isLocal = computed(() => url.value.origin === new URL(local).origin);
 
-const schema = url.protocol;
-const hostname = decodePunycode(url.hostname);
-const port = url.port;
-const pathname = safeURIDecode(url.pathname);
-const query = safeURIDecode(url.search);
-const hash = safeURIDecode(url.hash);
+const schema = computed(() => url.value.protocol);
+const hostname = computed(() => decodePunycode(url.value.hostname));
+const port = computed(() => url.value.port);
+const pathname = computed(() => safeURIDecode(url.value.pathname));
+const query = computed(() => safeURIDecode(url.value.search));
+const hash = computed(() => safeURIDecode(url.value.hash));
 
 useTooltip(el, (showing) => {
 	os.popup(defineAsyncComponent(() => import('@/components/MkUrlPreviewPopup.vue')), {

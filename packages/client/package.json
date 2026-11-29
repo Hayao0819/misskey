@@ -36,12 +36,12 @@
 		"idb-keyval": "6.2.0",
 		"insert-text-at-cursor": "0.3.0",
 		"json5": "^2.2.3",
-		"katex": "0.16.4",
+		"katex": "0.16.33",
 		"matter-js": "0.19.0",
 		"mfm-js": "0.23.3",
 		"misskey-js": "0.0.15",
 		"photoswipe": "5.3.6",
-		"prismjs": "1.29.0",
+		"prismjs": "1.30.0",
 		"punycode": "2.3.0",
 		"rndstr": "1.0.0",
 		"s-age": "1.1.2",
@@ -60,7 +60,7 @@
 		"typescript": "4.9.5",
 		"uuid": "9.0.0",
 		"vanilla-tilt": "1.8.0",
-		"vite": "4.1.4",
+		"vite": "4.5.14",
 		"vue": "3.2.47",
 		"vue-prism-editor": "2.0.0-alpha.2",
 		"vuedraggable": "4.1.0"
@@ -88,7 +88,7 @@
 		"eslint": "8.35.0",
 		"eslint-plugin-import": "2.27.5",
 		"eslint-plugin-vue": "9.9.0",
-		"rollup": "3.17.3",
+		"rollup": "3.30.0",
 		"start-server-and-test": "1.15.4",
 		"summaly": "github:misskey-dev/summaly"
 	}

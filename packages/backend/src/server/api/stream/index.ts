@@ -28,7 +28,7 @@ export default class Connection {
 	private wsConnection: websocket.connection;
 	public subscriber: StreamEventEmitter;
 	private channels: Channel[] = [];
-	private subscribingNotes: any = {};
+	private subscribingNotes = new Map<string, number>();
 	private cachedNotes: Packed<'Note'>[] = [];
 
 	constructor(
@@ -188,16 +188,26 @@ export default class Connection {
 	/**
 	 * 投稿購読要求時
 	 */
-	private onSubscribeNote(payload: any) {
-		if (!payload.id) return;
+	private onSubscribeNote(payload: any | undefined) {
+		if (payload == null || typeof payload !== 'object') return;
+		if (!payload.id || typeof payload.id !== 'string') return;
 
-		if (this.subscribingNotes[payload.id] == null) {
-			this.subscribingNotes[payload.id] = 0;
+		const current = this.subscribingNotes.get(payload.id) ?? 0;
+
+		if (current === 0 && this.subscribingNotes.size >= 1536) {
+			const oldestId = this.subscribingNotes.keys().next().value;
+			if (oldestId != null) {
+				this.subscriber.off(`noteStream:${oldestId}`, this.onNoteStreamMessage);
+				this.subscribingNotes.delete(oldestId);
+			}
+		} else {
+			this.subscribingNotes.delete(payload.id);
 		}
 
-		this.subscribingNotes[payload.id]++;
+		const updated = current + 1;
+		this.subscribingNotes.set(payload.id, updated);
 
-		if (this.subscribingNotes[payload.id] === 1) {
+		if (updated === 1) {
 			this.subscriber.on(`noteStream:${payload.id}`, this.onNoteStreamMessage);
 		}
 	}
@@ -205,13 +215,18 @@ export default class Connection {
 	/**
 	 * 投稿購読解除要求時
 	 */
-	private onUnsubscribeNote(payload: any) {
-		if (!payload.id) return;
+	private onUnsubscribeNote(payload: any | undefined) {
+		if (payload == null || typeof payload !== 'object') return;
+		if (!payload.id || typeof payload.id !== 'string') return;
 
-		this.subscribingNotes[payload.id]--;
-		if (this.subscribingNotes[payload.id] <= 0) {
-			delete this.subscribingNotes[payload.id];
+		const current = this.subscribingNotes.get(payload.id);
+		if (current == null) return;
+		const updated = current - 1;
+		if (updated <= 0) {
+			this.subscribingNotes.delete(payload.id);
 			this.subscriber.off(`noteStream:${payload.id}`, this.onNoteStreamMessage);
+		} else {
+			this.subscribingNotes.set(payload.id, updated);
 		}
 	}
 
@@ -367,6 +382,10 @@ export default class Connection {
 	 * ストリームが切れたとき
 	 */
 	public dispose() {
+		for (const id of this.subscribingNotes.keys()) {
+			this.subscriber.off(`noteStream:${id}`, this.onNoteStreamMessage);
+		}
+		this.subscribingNotes.clear();
 		for (const c of this.channels.filter(c => c.dispose)) {
 			if (c.dispose) c.dispose();
 		}

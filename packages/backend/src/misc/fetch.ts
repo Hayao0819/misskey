@@ -1,3 +1,4 @@
+import { assertActivityMatchesUrl, FetchAllowSoftFailMask } from '@/remote/activitypub/misc/check-against-url.js';
 import * as http from 'node:http';
 import * as https from 'node:https';
 import { URL } from 'node:url';
@@ -18,7 +19,9 @@ export async function getActivityJson(url: string): Promise<IObject> {
 		size: 1024 * 256,
 	});
 	validateContentTypeSetAsActivityPub(res);
-	return await res.json() as IObject;
+	const activity = await res.json() as IObject;
+	assertActivityMatchesUrl(url, activity, res.url, FetchAllowSoftFailMask.NonCanonicalId);
+	return activity;
 }
 
 export async function getJson<T>(url: string, accept = 'application/json, */*', timeout = 10000, headers?: Record<string, string>): Promise<T> {

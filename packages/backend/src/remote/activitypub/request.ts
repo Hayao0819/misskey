@@ -1,3 +1,5 @@
+import type { IObject } from './type.js';
+import { assertActivityMatchesUrl, FetchAllowSoftFailMask } from '@/remote/activitypub/misc/check-against-url.js';
 import config from '@/config/index.js';
 import { validateContentTypeSetAsActivityPub } from './misc/validator.js';
 import { getUserKeypair } from '@/misc/keypair-store.js';
@@ -56,5 +58,7 @@ export async function signedGet(url: string, user: { id: User['id'] }) {
 	});
 
 	validateContentTypeSetAsActivityPub(res);
-	return await res.json();
+	const activity = await res.json() as IObject;
+	assertActivityMatchesUrl(url, activity, res.url, FetchAllowSoftFailMask.NonCanonicalId);
+	return activity;
 }

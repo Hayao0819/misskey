@@ -19,7 +19,14 @@ export async function proxyMedia(ctx: Koa.Context) {
 		return;
 	}
 
-	// Create temp file
+	if (!ctx.headers['user-agent']) {
+		ctx.status = 400;
+		return;
+	} else if (ctx.headers['user-agent'].toLowerCase().indexOf('misskey/') !== -1) {
+		ctx.status = 403;
+		return;
+	}
+
 	const [path, cleanup] = await createTemp();
 
 	try {

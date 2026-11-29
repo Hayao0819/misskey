@@ -15,6 +15,8 @@ export type Theme = {
 import lightTheme from '@/themes/_light.json5';
 import darkTheme from '@/themes/_dark.json5';
 
+const MAX_THEME_REFERENCE_DEPTH = 8;
+
 export const themeProps = Object.keys(lightTheme.props).filter(key => !key.startsWith('X'));
 
 export const getBuiltinThemes = () => Promise.all(
@@ -93,7 +95,7 @@ export function applyTheme(theme: Theme, persist = true) {
 }
 
 function getThemeReferenceColor(theme: Theme, key: string, stack: string[], depth: number): tinycolor.Instance {
-	if (depth >= 8) {
+	if (depth >= MAX_THEME_REFERENCE_DEPTH) {
 		throw new Error('Theme reference limit exceeded');
 	}
 
@@ -110,15 +112,15 @@ function getThemeReferenceColor(theme: Theme, key: string, stack: string[], dept
 }
 
 function getColor(theme: Theme, val: string, stack: string[] = [], depth = 0): tinycolor.Instance {
-	if (depth >= 8) {
-		throw new Error('Theme reference limit exceeded');
-	}
-
 	if (val[0] === '@') { // ref (prop)
 		return getThemeReferenceColor(theme, val.substring(1), stack, depth);
 	} else if (val[0] === '$') { // ref (const)
 		return getThemeReferenceColor(theme, val, stack, depth);
 	} else if (val[0] === ':') { // func
+		if (depth >= MAX_THEME_REFERENCE_DEPTH) {
+			throw new Error('Theme reference limit exceeded');
+		}
+
 		const parts = val.split('<');
 		const funcTxt = parts.shift();
 		const argTxt = parts.shift();

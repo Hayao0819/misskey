@@ -20,6 +20,8 @@ export default async (token: string | null): Promise<[CacheableLocalUser | null 
 		return [null, null];
 	}
 
+	if (typeof token !== 'string') throw new AuthenticationError('invalid token');
+
 	if (isNativeToken(token)) {
 		const user = await localUserByNativeTokenCache.fetch(token,
 			() => Users.findOneBy({ token }) as Promise<ILocalUser | null>);

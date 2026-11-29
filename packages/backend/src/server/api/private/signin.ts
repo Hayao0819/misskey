@@ -164,6 +164,7 @@ export default async (ctx: Koa.Context) => {
 		}
 
 		const securityKey = await UserSecurityKeys.findOneBy({
+			userId: user.id,
 			id: Buffer.from(
 				body.credentialId
 					.replace(/-/g, '+')

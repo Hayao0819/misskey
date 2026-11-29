@@ -161,7 +161,7 @@ export const NoteRepository = db.getRepository(Note).extend({
 				return false;
 			} else if (meId === note.userId) {
 				return true;
-			} else if (note.reply && (meId === note.reply.userId)) {
+			} else if (meId === ('replyUserId' in note ? note.replyUserId : note.reply?.userId)) {
 				// 自分の投稿に対するリプライ
 				return true;
 			} else if (note.mentions && note.mentions.some(id => meId === id)) {

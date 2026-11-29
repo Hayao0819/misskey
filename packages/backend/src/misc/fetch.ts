@@ -5,6 +5,7 @@ import CacheableLookup from 'cacheable-lookup';
 import fetch from 'node-fetch';
 import { HttpProxyAgent, HttpsProxyAgent } from 'hpagent';
 import config from '@/config/index.js';
+import { ProtectedHttpAgent, ProtectedHttpsAgent } from './protected-agent.js';
 
 export async function getJson<T>(url: string, accept = 'application/json, */*', timeout = 10000, headers?: Record<string, string>): Promise<T> {
 	const res = await getResponse({
@@ -40,7 +41,7 @@ export async function getResponse(args: { url: string, method: string, body?: st
 	const controller = new AbortController();
 	setTimeout(() => {
 		controller.abort();
-	}, timeout * 6);
+	}, timeout * 6).unref();
 
 	const res = await fetch(args.url, {
 		method: args.method,
@@ -68,7 +69,7 @@ const cache = new CacheableLookup({
 /**
  * Get http non-proxy agent
  */
-const _http = new http.Agent({
+const _http = new ProtectedHttpAgent(config.allowedPrivateNetworks ?? [], {
 	keepAlive: true,
 	keepAliveMsecs: 30 * 1000,
 	lookup: cache.lookup,
@@ -77,7 +78,7 @@ const _http = new http.Agent({
 /**
  * Get https non-proxy agent
  */
-const _https = new https.Agent({
+const _https = new ProtectedHttpsAgent(config.allowedPrivateNetworks ?? [], {
 	keepAlive: true,
 	keepAliveMsecs: 30 * 1000,
 	lookup: cache.lookup,

@@ -9,6 +9,50 @@
 You should also include the user name that made the change.
 -->
 
+## 12.x.x (unreleased)
+
+- update deps
+- fix: Git依存をv12対応のコミットに固定 @Hayao0819
+- fix(backend): インポート時のファイルの所有者チェック @kakkokari-gtyih @Hayao0819
+- fix(backend): チャートのSQLエスケープ @kakkokari-gtyih @Hayao0819
+- fix(backend): 非公開ノートのリアクションが取得できる問題 @kakkokari-gtyih @Hayao0819
+- fix(backend): 返信先が未取得でもノートの公開範囲を正しく判定するように (misskey-dev/misskey#17927) @anatawa12 @Hayao0819
+- fix(backend): 交流のあるユーザーの集計に非公開ノートへの返信が含まれる問題 @kakkokari-gtyih @Hayao0819
+- fix(backend): ワンタイムパスワードの再利用を防ぐように @kakkokari-gtyih @Hayao0819
+- fix(backend): セキュリティキーの所有者を確認するように @Hayao0819
+- fix(backend): RSS取得の同時実行数・サイズ・頻度を制限 @samunohito @Hayao0819
+- fix(backend): ストリーミングのノート購読数・チャンネル数を制限 @kakkokari-gtyih @Hayao0819
+- fix(backend): 他のユーザーのアンテナを購読できる問題 @kakkokari-gtyih @Hayao0819
+- fix(backend): ノートの更新やハッシュタグのストリーミングで公開範囲が確認されない問題を修正 @syuilo @kakkokari-gtyih @Hayao0819
+- fix(backend): 切断後もストリーミングの購読が残ることがある @Hayao0819
+- fix(backend): ジョブキュー管理画面の認証を回避できる問題を修正 @syuilo @Hayao0819
+- fix(backend): アプリケーショントークンで権限のないAPI・ストリーミングにアクセスできる問題を修正 @chocolate-pie @Hayao0819
+- fix(backend): プライベートIPへのHTTPリクエストを送信前に拒否するように @rectcoordsystem @Hayao0819
+- fix(backend): Push通知の送信先を検証するように @kakkokari-gtyih @Hayao0819
+- fix(backend): Push通知の送信先が404を返した場合も購読情報を削除するように (misskey-dev/misskey#18104) @p1gp1g @Hayao0819
+- fix(backend): ActivityPubのHTTP署名の必須ヘッダーと本文のDigestを検証するように @syuilo @Hayao0819
+- fix(backend): JSON-LD署名の検証中にコンテキストが変化する問題を修正 @juliajohannesen @Hayao0819
+- fix(backend): リモートの投票を投稿者以外が更新できる問題 @juliajohannesen @Hayao0819
+- fix(backend): ActivityPubのレスポンスのContent-Typeを検証するように @tamaina @Hayao0819
+- fix(backend): ActivityPubの取得元と異なるホストのオブジェクトを受け入れる問題を修正 (misskey-dev/misskey#15655) @eternal-flame-AD @Hayao0819
+- fix(backend): ActivityPubのオブジェクトの所有者とCollectionを検証するように @juliajohannesen @Hayao0819
+- change(backend): ap/getと絵文字ZIPインポートを管理者のみに制限 @juliajohannesen @kakkokari-gtyih @Hayao0819
+- fix(backend): 投票・お気に入り登録時にノートの公開範囲が確認されない問題を修正 @kakkokari-gtyih @Hayao0819
+- fix(backend): 絵文字ZIPの不正なパス・重複ファイル・過大な展開サイズを拒否するように @kakkokari-gtyih @Hayao0819
+- fix(backend): リモートユーザー情報の更新頻度を制限 @kakkokari-gtyih @Hayao0819
+- fix(backend): APIの処理に失敗するとアップロードの一時ファイルが残る問題 (misskey-dev/misskey#17750) @kakkokari-gtyih @Hayao0819
+- fix(backend): 未ログイン時にローカル・グローバルタイムラインの返信処理でエラーになる @Hayao0819
+- fix(frontend): テーマの循環参照や過度な再帰を制限 @kakkokari-gtyih @Hayao0819
+- fix(frontend): RSSの項目に不正なリンクを指定できる問題 @kakkokari-gtyih @Hayao0819
+- fix(frontend): RSSのURLが不正な場合にウィジェットでエラーになる (misskey-dev/misskey#17831) @samunohito @Hayao0819
+- fix(frontend): 認証Cookieの属性と適用範囲を制限 @nexryai @Hayao0819
+- fix(frontend): サインアウト時に認証Cookieが残る問題 @Hoto-Cocoa @Hayao0819
+- fix(frontend): AiScriptから外部URLや不正なパスにアクセスできる問題を修正 @FineArchs @juliajohannesen @Hayao0819
+- fix(frontend): リンク先の変更が表示に反映されない @Hayao0819
+- fix(frontend): 別ドメインのURLを内部リンクとして扱う問題 @Hayao0819
+- fix(frontend): RSSのURLにクエリが含まれると正しく取得できない @Hayao0819
+- fix(frontend): tms: ステータスバーのRSSでもURLのクエリを保持するように @Hayao0819
+
 ## 12.119.2-taiyme-v1.2.0 (2023/04/01)
 
 - hotfix(frontend): 投稿フォームの添付ファイルの操作ができない  @taiyme

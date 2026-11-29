@@ -1,9 +1,9 @@
-import { Not, In, IsNull } from 'typeorm';
 import { maximum } from '@/prelude/array.js';
 import { Notes, Users } from '@/models/index.js';
 import define from '../../define.js';
 import { ApiError } from '../../error.js';
 import { getUser } from '../../common/getters.js';
+import { generateVisibilityQuery } from '../../common/generate-visibility-query.js';
 
 export const meta = {
 	tags: ['users'],
@@ -58,31 +58,25 @@ export default define(meta, paramDef, async (ps, me) => {
 		throw e;
 	});
 
-	// Fetch recent notes
-	const recentNotes = await Notes.find({
-		where: {
-			userId: user.id,
-			replyId: Not(IsNull()),
-		},
-		order: {
-			id: -1,
-		},
-		take: 1000,
-		select: ['replyId'],
-	});
+	const recentQuery = Notes.createQueryBuilder('note')
+		.where('note.userId = :userId', { userId: user.id })
+		.andWhere('note.replyId IS NOT NULL')
+		.orderBy('note.id', 'DESC')
+		.take(1000)
+		.select(['note.replyId']);
+	generateVisibilityQuery(recentQuery, me);
+	const recentNotes = await recentQuery.getMany();
 
 	// 投稿が少なかったら中断
 	if (recentNotes.length === 0) {
 		return [];
 	}
 
-	// TODO ミュートを考慮
-	const replyTargetNotes = await Notes.find({
-		where: {
-			id: In(recentNotes.map(p => p.replyId)),
-		},
-		select: ['userId'],
-	});
+	const targetsQuery = Notes.createQueryBuilder('note')
+		.where('note.id IN (:...ids)', { ids: recentNotes.map(note => note.replyId) })
+		.select(['note.userId']);
+	generateVisibilityQuery(targetsQuery, me);
+	const replyTargetNotes = await targetsQuery.getMany();
 
 	const repliedUsers: any = {};
 

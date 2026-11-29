@@ -88,7 +88,7 @@ export async function createNote(value: string | IObject, resolver?: Resolver, s
 
 	logger.debug(`Note fetched: ${JSON.stringify(note, null, 2)}`);
 
-	if (note.id && !checkHttps(note.id)) {
+	if (typeof note.id !== 'string' || !checkHttps(note.id)) {
 		throw new Error('unexpected schema of note.id: ' + note.id);
 	}
 
@@ -300,7 +300,7 @@ export async function resolveNote(value: string | IObject, resolver?: Resolver):
 		}
 		//#endregion
 
-		if (uri.startsWith(config.url)) {
+		if (new URL(uri).origin === new URL(config.url).origin) {
 			throw new StatusError('cannot resolve local note', 400, 'cannot resolve local note');
 		}
 

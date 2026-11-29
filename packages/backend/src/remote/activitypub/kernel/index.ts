@@ -17,13 +17,16 @@ import flag from './flag/index.js';
 import { apLogger } from '../logger.js';
 import Resolver from '../resolver.js';
 import { toArray } from '@/prelude/array.js';
-import { Users } from '@/models/index.js';
+import { extractDbHost } from '@/misc/convert-host.js';
 
 export async function performActivity(actor: CacheableRemoteUser, activity: IObject) {
 	if (isCollectionOrOrderedCollection(activity)) {
 		const resolver = new Resolver();
-		for (const item of toArray(isCollection(activity) ? activity.items : activity.orderedItems)) {
+		const items = toArray(isCollection(activity) ? activity.items : activity.orderedItems);
+		if (items.length >= 100) throw new Error('collection exceeds recursion limit');
+		for (const item of items) {
 			const act = await resolver.resolve(item);
+			if (typeof act.id !== 'string' || extractDbHost(act.id) !== extractDbHost(actor.uri)) continue;
 			try {
 				await performOneActivity(actor, act);
 			} catch (err) {

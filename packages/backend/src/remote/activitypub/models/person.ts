@@ -69,6 +69,12 @@ function validateActor(x: IObject, uri: string): IActor {
 		throw new Error('invalid Actor: wrong inbox');
 	}
 
+	for (const collection of ['inbox', 'outbox', 'followers', 'following', 'featured'] as const) {
+		if (x[collection] != null && (typeof x[collection] !== 'string' || punyHost(x[collection]) !== expectHost)) {
+			throw new Error(`invalid Actor: wrong ${collection}`);
+		}
+	}
+
 	if (!(typeof x.preferredUsername === 'string' && x.preferredUsername.length > 0 && x.preferredUsername.length <= 128 && /^\w([\w-.]*\w)?$/.test(x.preferredUsername))) {
 		throw new Error('invalid Actor: wrong username');
 	}
@@ -145,7 +151,7 @@ export async function fetchPerson(uri: string, resolver?: Resolver): Promise<Cac
 export async function createPerson(uri: string, resolver?: Resolver): Promise<User> {
 	if (typeof uri !== 'string') throw new Error('uri is not string');
 
-	if (uri.startsWith(config.url)) {
+	if (new URL(uri).origin === new URL(config.url).origin) {
 		throw new StatusError('cannot resolve local user', 400, 'cannot resolve local user');
 	}
 

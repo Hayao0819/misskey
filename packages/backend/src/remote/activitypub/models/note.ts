@@ -14,7 +14,7 @@ import vote from '@/services/note/polls/vote.js';
 import { apLogger } from '../logger.js';
 import { DriveFile } from '@/models/entities/drive-file.js';
 import { deliverQuestionUpdate } from '@/services/note/polls/update.js';
-import { extractDbHost, toPuny } from '@/misc/convert-host.js';
+import { extractDbHost, toPuny, punyHost } from '@/misc/convert-host.js';
 import { Emojis, Polls, MessagingMessages } from '@/models/index.js';
 import { Note } from '@/models/entities/note.js';
 import { IObject, getOneApId, getApId, getOneApHrefNullable, validPost, IPost, isEmoji, getApType } from '../type.js';
@@ -94,8 +94,14 @@ export async function createNote(value: string | IObject, resolver?: Resolver, s
 
 	const url = getOneApHrefNullable(note.url);
 
-	if (url && !checkHttps(url)) {
-		throw new Error('unexpected schema of note url: ' + url);
+	if (url != null) {
+		if (!checkHttps(url)) {
+			throw new Error('unexpected schema of note url: ' + url);
+		}
+
+		if (punyHost(url) !== punyHost(note.id)) {
+			throw new Error(`note url & uri host mismatch: ${url} <> ${note.id}`);
+		}
 	}
 
 	logger.info(`Creating the Note: ${note.id}`);

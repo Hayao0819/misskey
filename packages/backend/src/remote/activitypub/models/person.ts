@@ -1,4 +1,3 @@
-import { URL } from 'node:url';
 import promiseLimit from 'promise-limit';
 
 import config from '@/config/index.js';
@@ -13,7 +12,7 @@ import { genId } from '@/misc/gen-id.js';
 import { instanceChart, usersChart } from '@/services/chart/index.js';
 import { UserPublickey } from '@/models/entities/user-publickey.js';
 import { isDuplicateKeyValueError } from '@/misc/is-duplicate-key-value-error.js';
-import { toPuny } from '@/misc/convert-host.js';
+import { toPuny, punyHost } from '@/misc/convert-host.js';
 import { UserProfile } from '@/models/entities/user-profile.js';
 import { toArray } from '@/prelude/array.js';
 import { fetchInstanceMetadata } from '@/services/fetch-instance-metadata.js';
@@ -37,13 +36,6 @@ const logger = apLogger;
 
 const nameLength = 128;
 const summaryLength = 2048;
-
-function punyHost(url: string): string {
-	const urlObj = new URL(url);
-	const host = toPuny(urlObj.hostname);
-	const port = urlObj.port.length > 0 ? `:${urlObj.port}` : '';
-	return `${host}${port}`;
-}
 
 /**
  * Validate and convert to actor object
@@ -176,8 +168,18 @@ export async function createPerson(uri: string, resolver?: Resolver): Promise<Us
 
 	const url = getOneApHrefNullable(person.url);
 
-	if (url && !checkHttps(url)) {
-		throw new Error('unexpected schema of person url: ' + url);
+	if (person.id == null) {
+		throw new Error('Refusing to create person without id');
+	}
+
+	if (url != null) {
+		if (!checkHttps(url)) {
+			throw new Error('unexpected schema of person url: ' + url);
+		}
+
+		if (punyHost(url) !== punyHost(person.id)) {
+			throw new Error(`person url & uri host mismatch: ${url} <> ${person.id}`);
+		}
 	}
 
 	// Create user
@@ -354,8 +356,18 @@ export async function updatePerson(uri: string, resolver?: Resolver | null, hint
 
 	const url = getOneApHrefNullable(person.url);
 
-	if (url && !checkHttps(url)) {
-		throw new Error('unexpected schema of person url: ' + url);
+	if (person.id == null) {
+		throw new Error('Refusing to update person without id');
+	}
+
+	if (url != null) {
+		if (!checkHttps(url)) {
+			throw new Error('unexpected schema of person url: ' + url);
+		}
+
+		if (punyHost(url) !== punyHost(person.id)) {
+			throw new Error(`person url & uri host mismatch: ${url} <> ${person.id}`);
+		}
 	}
 
 	const updates = {

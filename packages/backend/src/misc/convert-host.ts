@@ -24,3 +24,10 @@ export function toPunyNullable(host: string | null | undefined): string | null {
 	if (host == null) return null;
 	return toASCII(host.toLowerCase());
 }
+
+export function punyHost(url: string): string {
+	const urlObj = new URL(url);
+	const host = toPuny(urlObj.hostname);
+	const port = urlObj.port.length > 0 ? `:${urlObj.port}` : '';
+	return `${host}${port}`;
+}

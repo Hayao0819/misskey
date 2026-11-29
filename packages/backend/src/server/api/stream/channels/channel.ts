@@ -30,6 +30,7 @@ export default class extends Channel {
 
 	private async onNote(note: Packed<'Note'>) {
 		if (note.channelId !== this.channelId) return;
+		if (!await Notes.isVisibleForMe(note, this.user?.id ?? null)) return;
 
 		// リプライなら再pack
 		if (note.replyId != null) {

@@ -28,6 +28,11 @@ export default class extends Channel {
 		const noteTags = note.tags ? note.tags.map((t: string) => t.toLowerCase()) : [];
 		const matched = this.q.some(tags => tags.every(tag => noteTags.includes(normalizeForSearch(tag))));
 		if (!matched) return;
+		if (!await Notes.isVisibleForMe(note, this.user?.id ?? null)) return;
+
+		if (note.replyId != null) {
+			note.reply = await Notes.pack(note.replyId, this.user, { detail: true });
+		}
 
 		// Renoteなら再pack
 		if (note.renoteId != null) {

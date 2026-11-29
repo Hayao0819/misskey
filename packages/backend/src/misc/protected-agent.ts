@@ -4,6 +4,12 @@ import type { Socket } from 'node:net';
 import type { Duplex } from 'node:stream';
 import ipaddr from 'ipaddr.js';
 
+declare module 'node:http' {
+	interface Agent {
+		createConnection(options: http.ClientRequestArgs, callback?: (err: Error | null, stream: Duplex) => void): Socket;
+	}
+}
+
 export function isBlockedAddress(address: string, allowedNetworks: string[]): boolean {
 	const ip = ipaddr.process(address);
 	for (const network of allowedNetworks) {
@@ -27,7 +33,7 @@ export class ProtectedHttpAgent extends http.Agent {
 		super(options);
 	}
 
-	public createConnection(options: http.ClientRequestArgs, callback?: (err: Error | null, stream: Duplex) => void): Duplex {
+	public createConnection(options: http.ClientRequestArgs, callback?: (err: Error | null, stream: Duplex) => void): Socket {
 		return protect(super.createConnection(options, callback), this.allowedNetworks);
 	}
 }
@@ -37,7 +43,7 @@ export class ProtectedHttpsAgent extends https.Agent {
 		super(options);
 	}
 
-	public createConnection(options: http.ClientRequestArgs, callback?: (err: Error | null, stream: Duplex) => void): Duplex {
+	public createConnection(options: http.ClientRequestArgs, callback?: (err: Error | null, stream: Duplex) => void): Socket {
 		return protect(super.createConnection(options, callback), this.allowedNetworks);
 	}
 }

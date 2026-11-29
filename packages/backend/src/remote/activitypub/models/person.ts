@@ -70,7 +70,8 @@ function validateActor(x: IObject, uri: string): IActor {
 	}
 
 	for (const collection of ['inbox', 'outbox', 'followers', 'following', 'featured'] as const) {
-		if (x[collection] != null && (typeof x[collection] !== 'string' || punyHost(x[collection]) !== expectHost)) {
+		const value = x[collection];
+		if (value != null && (typeof value !== 'string' || punyHost(value) !== expectHost)) {
 			throw new Error(`invalid Actor: wrong ${collection}`);
 		}
 	}

@@ -17,8 +17,8 @@ export const initializeStreamingServer = (server: http.Server) => {
 	ws.on('request', async (request) => {
 		const q = qs.parse(request.resourceURL.query as string);
 
-		let user;
-		let app;
+		let user: Awaited<ReturnType<typeof authenticate>>[0];
+		let app: Awaited<ReturnType<typeof authenticate>>[1];
 		try {
 			[user, app] = await authenticate(q.i as string);
 		} catch {

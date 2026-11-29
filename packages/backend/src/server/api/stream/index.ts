@@ -28,6 +28,7 @@ export default class Connection {
 	private wsConnection: websocket.connection;
 	public subscriber: StreamEventEmitter;
 	private channels: Channel[] = [];
+	private disposed = false;
 	private subscribingNotes = new Map<string, number>();
 	private cachedNotes: Packed<'Note'>[] = [];
 
@@ -110,7 +111,7 @@ export default class Connection {
 	 * クライアントからメッセージ受信時
 	 */
 	private async onWsConnectionMessage(data: websocket.Message) {
-		if (data.type !== 'utf8') return;
+		if (this.disposed || data.type !== 'utf8') return;
 		if (data.utf8Data == null) return;
 
 		let obj: Record<string, any>;
@@ -273,6 +274,7 @@ export default class Connection {
 	 * クライアントにメッセージ送信
 	 */
 	public sendMessageToWs(type: string, payload: any) {
+		if (this.disposed) return;
 		this.wsConnection.send(JSON.stringify({
 			type: type,
 			body: payload,
@@ -283,7 +285,7 @@ export default class Connection {
 	 * チャンネルに接続
 	 */
 	public connectChannel(id: string, params: any, channel: string, pong = false) {
-		if (typeof channel !== 'string' || !Object.hasOwn(channels, channel) || typeof id !== 'string') return;
+		if (this.disposed || typeof channel !== 'string' || !Object.hasOwn(channels, channel) || typeof id !== 'string') return;
 		this.disconnectChannel(id);
 		if (this.channels.length >= 32) return;
 		if ((channels as any)[channel].requireCredential && this.user == null) {
@@ -301,7 +303,12 @@ export default class Connection {
 
 		const ch: Channel = new (channels as any)[channel](id, this);
 		this.channels.push(ch);
-		Promise.resolve(ch.init(params ?? {})).catch(() => this.disconnectChannel(id));
+		Promise.resolve(ch.init(params ?? {})).then(() => {
+			if (!this.channels.includes(ch)) ch.dispose?.();
+		}).catch(() => {
+			ch.dispose?.();
+			this.channels = this.channels.filter(c => c !== ch);
+		});
 
 		if (pong) {
 			this.sendMessageToWs('connected', {
@@ -404,12 +411,14 @@ export default class Connection {
 	 * ストリームが切れたとき
 	 */
 	public dispose() {
+		this.disposed = true;
 		for (const id of this.subscribingNotes.keys()) {
 			this.subscriber.off(`noteStream:${id}`, this.onNoteStreamMessage);
 		}
 		this.subscribingNotes.clear();
 		for (const c of this.channels.filter(c => c.dispose)) {
-			if (c.dispose) c.dispose();
+			c.dispose?.();
 		}
+		this.channels = [];
 	}
 }

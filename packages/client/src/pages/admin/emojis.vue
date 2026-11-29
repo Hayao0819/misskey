@@ -77,6 +77,7 @@ import MkSwitch from '@/components/form/switch.vue';
 import FormSplit from '@/components/form/split.vue';
 import { selectFile, selectFiles } from '@/scripts/select-file';
 import * as os from '@/os';
+import { $i } from '@/account';
 import { i18n } from '@/i18n';
 import { definePageMetadata } from '@/scripts/page-metadata';
 
@@ -187,7 +188,7 @@ const menu = (ev: MouseEvent) => {
 					});
 				});
 		},
-	}, {
+	}, $i?.isAdmin ? {
 		icon: 'ti ti-upload',
 		text: i18n.ts.import,
 		action: async () => {
@@ -207,7 +208,7 @@ const menu = (ev: MouseEvent) => {
 					});
 				});
 		},
-	}], ev.currentTarget ?? ev.target);
+	} : undefined], ev.currentTarget ?? ev.target);
 };
 
 const setCategoryBulk = async () => {

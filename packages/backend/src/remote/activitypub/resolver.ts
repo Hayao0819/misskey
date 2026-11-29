@@ -1,5 +1,5 @@
 import config from '@/config/index.js';
-import { getJson } from '@/misc/fetch.js';
+import { getActivityJson } from '@/misc/fetch.js';
 import { ILocalUser } from '@/models/entities/user.js';
 import { getInstanceActor } from '@/services/instance-actor.js';
 import { fetchMeta } from '@/misc/fetch-meta.js';
@@ -84,7 +84,7 @@ export default class Resolver {
 
 		const object = (this.user
 			? await signedGet(value, this.user)
-			: await getJson(value, 'application/activity+json, application/ld+json')) as IObject;
+			: await getActivityJson(value)) as IObject;
 
 		if (object == null || (
 			Array.isArray(object['@context']) ?

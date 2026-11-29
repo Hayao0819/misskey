@@ -1,4 +1,5 @@
 import config from '@/config/index.js';
+import { validateContentTypeSetAsActivityPub } from './misc/validator.js';
 import { getUserKeypair } from '@/misc/keypair-store.js';
 import { User } from '@/models/entities/user.js';
 import { getResponse } from '../../misc/fetch.js';
@@ -54,5 +55,6 @@ export async function signedGet(url: string, user: { id: User['id'] }) {
 		headers: req.request.headers,
 	});
 
+	validateContentTypeSetAsActivityPub(res);
 	return await res.json();
 }

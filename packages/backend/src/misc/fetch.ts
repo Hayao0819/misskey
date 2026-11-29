@@ -5,7 +5,21 @@ import CacheableLookup from 'cacheable-lookup';
 import fetch from 'node-fetch';
 import { HttpProxyAgent, HttpsProxyAgent } from 'hpagent';
 import config from '@/config/index.js';
+import { validateContentTypeSetAsActivityPub } from '@/remote/activitypub/misc/validator.js';
+import type { IObject } from '@/remote/activitypub/type.js';
 import { ProtectedHttpAgent, ProtectedHttpsAgent } from './protected-agent.js';
+
+export async function getActivityJson(url: string): Promise<IObject> {
+	const res = await getResponse({
+		url,
+		method: 'GET',
+		headers: { Accept: 'application/activity+json, application/ld+json' },
+		timeout: 5000,
+		size: 1024 * 256,
+	});
+	validateContentTypeSetAsActivityPub(res);
+	return await res.json() as IObject;
+}
 
 export async function getJson<T>(url: string, accept = 'application/json, */*', timeout = 10000, headers?: Record<string, string>): Promise<T> {
 	const res = await getResponse({

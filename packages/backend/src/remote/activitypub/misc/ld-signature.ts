@@ -2,6 +2,7 @@ import * as crypto from 'node:crypto';
 import jsonld from 'jsonld';
 import { CONTEXTS } from './contexts.js';
 import { getResponse } from '@/misc/fetch.js';
+import { validateContentTypeSetAsJsonLD } from './validator.js';
 
 // RsaSignature2017 based from https://github.com/transmute-industries/RsaSignature2017
 
@@ -126,6 +127,7 @@ export class LdSignature {
 			timeout: this.loderTimeout,
 			size: 1024 * 1024,
 		});
+		validateContentTypeSetAsJsonLD(res);
 		return await res.json();
 	}
 

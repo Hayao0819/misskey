@@ -23,7 +23,7 @@
 		"autosize": "6.0.1",
 		"blurhash": "2.0.5",
 		"broadcast-channel": "4.20.2",
-		"browser-image-resizer": "github:misskey-dev/browser-image-resizer",
+		"browser-image-resizer": "github:misskey-dev/browser-image-resizer#56f504427ad7f6500e141a6d9f3aee42023d7f3e",
 		"chart.js": "4.2.1",
 		"chartjs-adapter-date-fns": "3.0.0",
 		"chartjs-plugin-gradient": "0.6.1",
@@ -90,6 +90,6 @@
 		"eslint-plugin-vue": "9.9.0",
 		"rollup": "3.30.0",
 		"start-server-and-test": "1.15.4",
-		"summaly": "github:misskey-dev/summaly"
+		"summaly": "github:misskey-dev/summaly#77dd5654bb82280b38c1f50e51a771c33f3df503"
 	}
 }

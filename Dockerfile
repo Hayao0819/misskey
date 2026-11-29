@@ -1,14 +1,4 @@
-FROM node:18.14.1-bullseye AS common
-
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
-	--mount=type=cache,target=/var/lib/apt,sharing=locked \
-	apt-get update
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
-	--mount=type=cache,target=/var/lib/apt,sharing=locked \
-	apt-get install -y --no-install-recommends build-essential
-
-
-FROM common AS builder
+FROM node:18.20.8-bookworm AS builder
 
 ARG NODE_ENV=production
 
@@ -20,6 +10,7 @@ COPY packages/client/package.json ./packages/client/
 COPY packages/sw/package.json ./packages/sw/
 
 RUN corepack enable
+RUN corepack prepare pnpm@8.6.0 --activate
 RUN pnpm install --frozen-lockfile
 
 COPY gulpfile.js ./gulpfile.js
@@ -32,26 +23,15 @@ COPY packages/sw ./packages/sw
 RUN pnpm build
 
 
-FROM common AS submodule
+FROM node:18.20.8-bookworm-slim AS runner
 
 WORKDIR /misskey
 
-COPY .git .git
-
-RUN git submodule update --init
-
-
-FROM node:18.14.1-bullseye-slim AS runner
-
-WORKDIR /misskey
-
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
-	--mount=type=cache,target=/var/lib/apt,sharing=locked \
-	apt-get update && \
-	apt-get install -y --no-install-recommends ffmpeg tini && \
-	apt-get clean && \
+RUN apt-get update -o APT::Update::Error-Mode=any && \
+	apt-get install -y --no-install-recommends ca-certificates ffmpeg tini && \
 	rm -rf /var/lib/apt/lists/* && \
-	corepack enable
+	corepack enable && \
+	corepack prepare pnpm@8.6.0 --activate
 
 COPY .node-version .node-version
 COPY package.json ./
@@ -66,7 +46,7 @@ COPY packages/sw/package.json ./packages/sw/
 COPY locales locales
 COPY scripts scripts
 COPY assets assets
-COPY --from=submodule /misskey/misskey-assets ./misskey-assets
+COPY misskey-assets ./misskey-assets
 COPY --from=builder /misskey/node_modules ./node_modules
 COPY --from=builder /misskey/built ./built
 COPY --from=builder /misskey/packages/backend/node_modules ./packages/backend/node_modules

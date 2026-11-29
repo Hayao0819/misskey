@@ -1,10 +1,11 @@
 .github
+.git
+**/.git
 .vscode
 .config
 db/
 redis/
 files/
-misskey-assets/
 **/built
 **/node_modules
 

@@ -1,6 +1,7 @@
 import Koa from 'koa';
 import bcrypt from 'bcryptjs';
-import * as speakeasy from 'speakeasy';
+import { verifyTotp } from '@/misc/verify-totp.js';
+import { redisClient } from '@/db/redis.js';
 import signin from '../common/signin.js';
 import config from '@/config/index.js';
 import { Users, Signins, UserProfiles, UserSecurityKeys, AttestationChallenges } from '@/models/index.js';
@@ -115,12 +116,7 @@ export default async (ctx: Koa.Context) => {
 			return;
 		}
 
-		const verified = (speakeasy as any).totp.verify({
-			secret: profile.twoFactorSecret,
-			encoding: 'base32',
-			token: token,
-			window: 2,
-		});
+		const verified = await verifyTotp(redisClient, user.id, profile.twoFactorSecret!, token);
 
 		if (verified) {
 			signin(ctx, user);

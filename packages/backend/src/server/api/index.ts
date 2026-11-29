@@ -3,6 +3,7 @@
  */
 
 import Koa from 'koa';
+import { rm } from 'node:fs/promises';
 import Router from '@koa/router';
 import multer from '@koa/multer';
 import bodyParser from 'koa-bodyparser';
@@ -54,7 +55,13 @@ const router = new Router();
  */
 for (const endpoint of endpoints) {
 	if (endpoint.meta.requireFile) {
-		router.post(`/${endpoint.name}`, upload.single('file'), handler.bind(null, endpoint));
+		router.post(`/${endpoint.name}`, upload.single('file'), async ctx => {
+			try {
+				await handler(endpoint, ctx);
+			} finally {
+				if (ctx.file) await rm(ctx.file.path, { force: true });
+			}
+		});
 	} else {
 		// 後方互換性のため
 		if (endpoint.name.includes('-')) {

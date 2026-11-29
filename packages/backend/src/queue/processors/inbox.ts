@@ -14,6 +14,7 @@ import { InboxJobData } from '../types.js';
 import DbResolver from '@/remote/activitypub/db-resolver.js';
 import { resolvePerson } from '@/remote/activitypub/models/person.js';
 import { LdSignature } from '@/remote/activitypub/misc/ld-signature.js';
+import { renderActivity } from '@/remote/activitypub/renderer/index.js';
 import { StatusError } from '@/misc/fetch.js';
 import { CacheableRemoteUser } from '@/models/entities/user.js';
 import { UserPublickey } from '@/models/entities/user-publickey.js';
@@ -23,7 +24,7 @@ const logger = new Logger('inbox');
 // ユーザーのinboxにアクティビティが届いた時の処理
 export default async (job: Bull.Job<InboxJobData>): Promise<string> => {
 	const signature = job.data.signature;	// HTTP-signature
-	const activity = job.data.activity;
+	let activity = job.data.activity;
 
 	//#region Log
 	const info = Object.assign({}, activity) as any;
@@ -107,6 +108,16 @@ export default async (job: Bull.Job<InboxJobData>): Promise<string> => {
 
 			// LD-Signature検証
 			const ldSignature = new LdSignature();
+			const signature = activity.signature;
+			delete activity.signature;
+			try {
+				activity = await ldSignature.compact(activity, renderActivity({})!['@context']);
+				ldSignature.checkForForbiddenDirectives(activity);
+			} catch {
+				return 'skip: invalid JSON-LD activity';
+			}
+			activity.signature = signature;
+			ldSignature.freeze();
 			const verified = await ldSignature.verifyRsaSignature2017(activity, authUser.key.keyPem).catch(() => false);
 			if (!verified) {
 				return `skip: LD-Signatureの検証に失敗しました`;

@@ -1,15 +1,16 @@
 import * as crypto from 'node:crypto';
 import jsonld from 'jsonld';
 import { CONTEXTS } from './contexts.js';
-import fetch from 'node-fetch';
-import { httpAgent, httpsAgent } from '@/misc/fetch.js';
+import { getResponse } from '@/misc/fetch.js';
 
 // RsaSignature2017 based from https://github.com/transmute-industries/RsaSignature2017
 
 export class LdSignature {
 	public debug = false;
 	public preLoad = true;
-	public loderTimeout = 10 * 1000;
+	public loderTimeout = 5000;
+	private frozen = false;
+	private cache = new Map<string, Promise<any>>();
 
 	constructor() {
 	}
@@ -83,48 +84,49 @@ export class LdSignature {
 		});
 	}
 
+	public freeze(): void {
+		this.frozen = true;
+	}
+
+	public checkForForbiddenDirectives(value: unknown): void {
+		if (value == null || typeof value !== 'object') return;
+		for (const [key, item] of Object.entries(value)) {
+			if (['@graph', '@reverse', '@included'].includes(key)) throw new Error(`Forbidden directive: ${key}`);
+			this.checkForForbiddenDirectives(item);
+		}
+	}
+
+	public async compact(data: any, context: any): Promise<any> {
+		return await jsonld.compact(data, context, { documentLoader: this.getLoader() });
+	}
+
 	private getLoader() {
 		return async (url: string): Promise<any> => {
-			if (!url.match('^https?\:\/\/')) throw `Invalid URL ${url}`;
-
-			if (this.preLoad) {
-				if (url in CONTEXTS) {
-					if (this.debug) console.debug(`HIT: ${url}`);
-					return {
-						contextUrl: null,
-						document: CONTEXTS[url],
-						documentUrl: url,
-					};
-				}
+			if (!/^https?:\/\//.test(url)) throw new Error('Invalid context URL');
+			if (this.preLoad && Object.hasOwn(CONTEXTS, url)) {
+				return { contextUrl: null, document: CONTEXTS[url], documentUrl: url };
 			}
-
-			if (this.debug) console.debug(`MISS: ${url}`);
-			const document = await this.fetchDocument(url);
-			return {
-				contextUrl: null,
-				document: document,
-				documentUrl: url,
-			};
+			const cached = this.cache.get(url);
+			if (cached) return cached;
+			if (this.frozen || this.cache.size >= 256) throw new Error('Context cache is frozen or full');
+			const document = this.fetchDocument(url).then(document => {
+				this.checkForForbiddenDirectives(document);
+				return { contextUrl: null, document, documentUrl: url };
+			});
+			this.cache.set(url, document);
+			return document;
 		};
 	}
 
 	private async fetchDocument(url: string) {
-		const json = await fetch(url, {
-			headers: {
-				Accept: 'application/ld+json, application/json',
-			},
-			// TODO
-			//timeout: this.loderTimeout,
-			agent: u => u.protocol === 'http:' ? httpAgent : httpsAgent,
-		}).then(res => {
-			if (!res.ok) {
-				throw `${res.status} ${res.statusText}`;
-			} else {
-				return res.json();
-			}
+		const res = await getResponse({
+			url,
+			method: 'GET',
+			headers: { Accept: 'application/ld+json, application/json' },
+			timeout: this.loderTimeout,
+			size: 1024 * 1024,
 		});
-
-		return json;
+		return await res.json();
 	}
 
 	public sha256(data: string): string {

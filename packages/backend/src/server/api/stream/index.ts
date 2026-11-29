@@ -121,6 +121,7 @@ export default class Connection {
 			return;
 		}
 
+		if (obj == null || typeof obj !== 'object' || obj.body == null || typeof obj.body !== 'object') return;
 		const { type, body } = obj;
 
 		switch (type) {
@@ -181,8 +182,8 @@ export default class Connection {
 	}
 
 	private onReadNotification(payload: any) {
-		if (!payload.id) return;
-		readNotification(this.user!.id, [payload.id]);
+		if (!this.user || typeof payload.id !== 'string') return;
+		readNotification(this.user.id, [payload.id]);
 	}
 
 	/**
@@ -268,6 +269,9 @@ export default class Connection {
 	 * チャンネルに接続
 	 */
 	public connectChannel(id: string, params: any, channel: string, pong = false) {
+		if (typeof channel !== 'string' || !Object.hasOwn(channels, channel) || typeof id !== 'string') return;
+		this.disconnectChannel(id);
+		if (this.channels.length >= 32) return;
 		if ((channels as any)[channel].requireCredential && this.user == null) {
 			return;
 		}
@@ -279,7 +283,7 @@ export default class Connection {
 
 		const ch: Channel = new (channels as any)[channel](id, this);
 		this.channels.push(ch);
-		ch.init(params);
+		Promise.resolve(ch.init(params ?? {})).catch(() => this.disconnectChannel(id));
 
 		if (pong) {
 			this.sendMessageToWs('connected', {

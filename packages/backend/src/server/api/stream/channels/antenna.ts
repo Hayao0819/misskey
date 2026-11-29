@@ -1,12 +1,12 @@
 import Channel from '../channel.js';
-import { Notes } from '@/models/index.js';
+import { Notes, Antennas } from '@/models/index.js';
 import { isUserRelated } from '@/misc/is-user-related.js';
 import { StreamMessages } from '../types.js';
 
 export default class extends Channel {
 	public readonly chName = 'antenna';
 	public static shouldShare = false;
-	public static requireCredential = false;
+	public static requireCredential = true;
 	private antennaId: string;
 
 	constructor(id: string, connection: Channel['connection']) {
@@ -15,7 +15,9 @@ export default class extends Channel {
 	}
 
 	public async init(params: any) {
-		this.antennaId = params.antennaId as string;
+		if (typeof params.antennaId !== 'string' || !this.user) return;
+		this.antennaId = params.antennaId;
+		if (!await Antennas.findOneBy({ id: this.antennaId, userId: this.user.id })) return;
 
 		// Subscribe stream
 		this.subscriber.on(`antennaStream:${this.antennaId}`, this.onEvent);

@@ -49,12 +49,12 @@ export const initializeStreamingServer = (server: http.Server) => {
 		const main = new MainStreamConnection(connection, ev, user, app);
 
 		const intervalId = user ? setInterval(() => {
-			Users.update(user.id, {
+			Users.update(user!.id, {
 				lastActiveDate: new Date(),
 			});
 		}, 1000 * 60 * 5) : null;
 		if (user) {
-			Users.update(user.id, {
+			Users.update(user!.id, {
 				lastActiveDate: new Date(),
 			});
 		}

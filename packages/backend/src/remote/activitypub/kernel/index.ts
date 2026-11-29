@@ -26,7 +26,7 @@ export async function performActivity(actor: CacheableRemoteUser, activity: IObj
 		if (items.length >= 100) throw new Error('collection exceeds recursion limit');
 		for (const item of items) {
 			const act = await resolver.resolve(item);
-			if (typeof act.id !== 'string' || extractDbHost(act.id) !== extractDbHost(actor.uri)) continue;
+			if (typeof act.id !== 'string' || extractDbHost(act.id) !== extractDbHost(actor.uri!)) continue;
 			try {
 				await performOneActivity(actor, act);
 			} catch (err) {

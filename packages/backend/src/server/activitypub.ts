@@ -28,15 +28,16 @@ const router = new Router();
 
 function inbox(ctx: Router.RouterContext) {
 	let signature;
+	const body = ctx.request.body as { raw: string; parsed: Parameters<typeof processInbox>[0] };
 
 	try {
-		signature = parseInboxSignature(ctx.req, ctx.request.body.raw, config.host);
+		signature = parseInboxSignature(ctx.req, body.raw, config.host);
 	} catch (e) {
 		ctx.status = 401;
 		return;
 	}
 
-	processInbox(ctx.request.body.parsed, signature);
+	processInbox(body.parsed, signature);
 
 	ctx.status = 202;
 }

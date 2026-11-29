@@ -153,7 +153,7 @@ function compile(theme: Theme): Record<string, string> {
 		props[k] = v.startsWith('"') ? v.replace(/^"\s*/, '') : genValue(getColor(theme, v));
 	}
 
-	return Object.fromEntries(Object.entries(props).filter(([key]) => themeProps.includes(key)));
+	return Object.fromEntries(Object.entries(props).filter(([key]) => Object.hasOwn(lightTheme.props, key)));
 }
 
 function genValue(c: tinycolor.Instance): string {

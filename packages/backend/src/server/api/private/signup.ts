@@ -56,16 +56,14 @@ export default async (ctx: Koa.Context) => {
 			return;
 		}
 
-		const ticket = await RegistrationTickets.findOneBy({
+		const ticket = await RegistrationTickets.delete({
 			code: invitationCode,
 		});
 
-		if (ticket == null) {
+		if (ticket.affected !== 1) {
 			ctx.status = 400;
 			return;
 		}
-
-		RegistrationTickets.delete(ticket.id);
 	}
 
 	if (instance.emailRequiredForSignup) {

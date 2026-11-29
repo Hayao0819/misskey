@@ -2,14 +2,15 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { createServer, type Server } from 'node:http';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
-import { readdir } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import bcrypt from 'bcryptjs';
+import Koa from 'koa';
 import fetch, { FormData, File } from 'node-fetch';
 import WebSocket from 'ws';
 import config from '../src/config/index.js';
 import { db, initDb } from '../src/db/postgre.js';
-import { Users, UserProfiles, Notes, Polls, PollVotes, NoteFavorites, DriveFiles, Antennas, UserSecurityKeys, AttestationChallenges, AccessTokens } from '../src/models/index.js';
+import { Users, UserProfiles, Notes, Polls, PollVotes, NoteFavorites, DriveFiles, Antennas, UserSecurityKeys, AttestationChallenges, AccessTokens, Followings, RegistrationTickets, UserPendings, Metas } from '../src/models/index.js';
 import { genId } from '../src/misc/gen-id.js';
 import type { CacheableLocalUser } from '../src/models/entities/user.js';
 import type { AccessToken } from '../src/models/entities/access-token.js';
@@ -32,6 +33,18 @@ import TestUniqueChart from '../src/services/chart/charts/test-unique.js';
 import signin from '../src/server/api/private/signin.js';
 import { initializeStreamingServer } from '../src/server/api/streaming.js';
 import rss from '../src/server/api/endpoints/fetch-rss.js';
+import federationFollowers from '../src/server/api/endpoints/federation/followers.js';
+import federationFollowing from '../src/server/api/endpoints/federation/following.js';
+import hashtagUsers from '../src/server/api/endpoints/hashtags/users.js';
+import hashtagShow from '../src/server/api/endpoints/hashtags/show.js';
+import searchByTag from '../src/server/api/endpoints/notes/search-by-tag.js';
+import { fetchMeta } from '../src/misc/fetch-meta.js';
+import { normalizeTag } from '../src/misc/normalize-tag.js';
+import { normalizeForSearch } from '../src/misc/normalize-for-search.js';
+import { proxyMedia } from '../src/server/proxy/proxy-media.js';
+import { urlPreviewHandler } from '../src/server/web/url-preview.js';
+import { createPerson, updatePerson } from '../src/remote/activitypub/models/person.js';
+import { createNote } from '../src/remote/activitypub/models/note.js';
 
 describe('Security backports with PostgreSQL and Redis', () => {
 	let owner: CacheableLocalUser;
@@ -298,5 +311,184 @@ describe('Security backports with PostgreSQL and Redis', () => {
 			channel.dispose();
 			conn.dispose();
 		});
+	});
+
+	it('requires a string confirmation code and preserves pending registrations on failure', async () => {
+		const code = 'pending-confirmation-code';
+		const username = 'pendingvictim';
+		await UserPendings.insert({ id: genId(), createdAt: new Date(), code, username, email: 'pending@example.test', password: await bcrypt.hash('test-password', 4) });
+		for (const body of [{}, { code: null }, { code: 123 }, { code: {} }, { code: '' }, { code: 'wrong-code' }]) {
+			const response = await fetch(`${baseUrl}/signup-pending`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+			assert.equal(response.status, 400);
+			await response.text();
+			assert.equal(await Users.countBy({ username }), 0);
+			assert.equal(await UserPendings.countBy({ code }), 1);
+		}
+		const response = await fetch(`${baseUrl}/signup-pending`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
+		assert.equal(response.status, 200);
+		await response.text();
+		const user = await Users.findOneByOrFail({ username });
+		assert.equal((await UserProfiles.findOneByOrFail({ userId: user.id })).emailVerified, true);
+	});
+
+	it('allows only one concurrent signup per invitation code', async () => {
+		const meta = await fetchMeta(true);
+		await Metas.update(meta.id, { disableRegistration: true, emailRequiredForSignup: false });
+		const invitationCode = 'single-use-invitation';
+		await RegistrationTickets.insert({ id: genId(), createdAt: new Date(), code: invitationCode });
+		const before = await Users.count();
+		try {
+			const responses = await Promise.all(Array.from({ length: 8 }, (_, i) => fetch(`${baseUrl}/signup`, {
+				method: 'POST', headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ username: `invited${i}`, password: 'test-password', invitationCode }),
+			})));
+			assert.deepEqual(responses.map(r => r.status).sort(), [200, 400, 400, 400, 400, 400, 400, 400]);
+			await Promise.all(responses.map(r => r.text()));
+			assert.equal(await Users.count(), before + 1);
+			assert.equal(await RegistrationTickets.countBy({ code: invitationCode }), 0);
+		} finally {
+			await Metas.update(meta.id, { disableRegistration: meta.disableRegistration, emailRequiredForSignup: meta.emailRequiredForSignup });
+			await fetchMeta(true);
+		}
+	});
+
+	it('filters federation follow lists by visibility before pagination', async () => {
+		const host = 'follow-visibility.test';
+		const remoteId = genId();
+		await Users.insert({ id: remoteId, createdAt: new Date(), username: 'remote', usernameLower: 'remote', host });
+		await UserProfiles.insert({ userId: remoteId });
+		const followingId = genId();
+		const followersId = genId();
+		await Followings.insert([
+			{ id: followingId, createdAt: new Date(), followerId: owner.id, followeeId: remoteId, followerHost: host },
+			{ id: followersId, createdAt: new Date(), followerId: remoteId, followeeId: owner.id, followeeHost: host },
+			{ id: genId(), createdAt: new Date(), followerId: recipient.id, followeeId: owner.id },
+		]);
+		try {
+			for (const visibility of ['public', 'followers', 'private'] as const) {
+				await UserProfiles.update({ userId: owner.id }, { ffVisibility: visibility });
+				for (const [endpoint, id] of [[federationFollowing, followingId], [federationFollowers, followersId]] as const) {
+					for (const viewer of [null, other, owner, recipient, { ...other, isModerator: true }, { ...other, isAdmin: true }]) {
+						const allowed = visibility === 'public' || viewer?.id === owner.id || viewer?.isModerator || viewer?.isAdmin || (visibility === 'followers' && viewer?.id === recipient.id);
+						const result = await endpoint({ host, limit: 1 }, viewer, null);
+						assert.deepEqual(result.map((r: any) => r.id), allowed ? [id] : [], `${visibility}, ${viewer?.username}`);
+					}
+				}
+			}
+			const publicId = genId(new Date(Date.now() - 1000));
+			await Followings.insert({ id: publicId, createdAt: new Date(), followerId: other.id, followeeId: remoteId, followerHost: host });
+			const result = await federationFollowing({ host, limit: 1 }, null, null);
+			assert.deepEqual(result.map((r: any) => r.id), [publicId]);
+		} finally {
+			await UserProfiles.update({ userId: owner.id }, { ffVisibility: 'public' });
+			await Followings.delete({ followerId: recipient.id, followeeId: owner.id });
+			await Users.delete(remoteId);
+		}
+	});
+
+	it('bounds hashtag normalization without changing full-text normalization', async () => {
+		assert.equal(normalizeTag('Ｍｉｓｓｋｅｙ'), 'misskey');
+		assert.equal(normalizeTag('Ａ'.repeat(257)), 'ａ'.repeat(257));
+		assert.equal(normalizeForSearch('Ａ'.repeat(257)), 'a'.repeat(257));
+		const tag = 'x'.repeat(129);
+		for (const endpoint of [hashtagUsers, hashtagShow, searchByTag]) {
+			await assert.rejects(endpoint({ tag }, null, null), { code: 'INVALID_PARAM' });
+		}
+		await assert.rejects(searchByTag({ query: [[tag]] }, null, null), { code: 'INVALID_PARAM' });
+		await Notes.update(publicNote.id, { tags: ['misskey'] });
+		assert.deepEqual((await searchByTag({ tag: 'Ｍｉｓｓｋｅｙ' }, null, null)).map((n: any) => n.id), [publicNote.id]);
+		const subscriber = new EventEmitter();
+		const sent: any[] = [];
+		const connection = { subscriber, user: null, muting: new Set(), blocking: new Set(), cacheNote() {}, sendMessageToWs: (...args: any[]) => sent.push(args) };
+		const invalid = new HashtagChannel('invalid', connection as any);
+		await invalid.init({ q: [[tag]] });
+		assert.equal(subscriber.listenerCount('notesStream'), 0);
+		const valid = new HashtagChannel('valid', connection as any);
+		await valid.init({ q: [['Ｍｉｓｓｋｅｙ']] });
+		await (valid as any).onNote({ ...publicNote, tags: ['misskey'] });
+		assert.equal(sent.length, 1);
+		valid.dispose();
+	});
+
+	it('rejects recursive media requests before downloading while serving normal images', async () => {
+		const image = await readFile(new URL('./resources/with-alpha.png', import.meta.url));
+		let downloads = 0;
+		const origin = createServer((_req, res) => { downloads++; res.setHeader('Content-Type', 'image/png'); res.end(image); });
+		await new Promise<void>(resolve => origin.listen(0, '127.0.0.1', resolve));
+		const address = origin.address();
+		assert(address && typeof address !== 'string');
+		const app = new Koa();
+		app.use(proxyMedia);
+		const proxy = createServer(app.callback());
+		await new Promise<void>(resolve => proxy.listen(0, '127.0.0.1', resolve));
+		const proxyAddress = proxy.address();
+		assert(proxyAddress && typeof proxyAddress !== 'string');
+		const url = `http://127.0.0.1:${proxyAddress.port}/?url=${encodeURIComponent(`http://127.0.0.1:${address.port}/image.png`)}`;
+		try {
+			for (const [agent, status] of [['', 400], ['Misskey/12.119.2', 403], ['mIsSkEy/2026', 403]] as const) {
+				const response = await fetch(url, { headers: { 'User-Agent': agent } });
+				assert.equal(response.status, status);
+				await response.text();
+			}
+			assert.equal(downloads, 0);
+			const response = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+			assert.equal(response.status, 200);
+			assert.deepEqual(Buffer.from(await response.arrayBuffer()), image);
+			assert.equal(downloads, 1);
+		} finally {
+			for (const server of [proxy, origin]) {
+				server.closeAllConnections();
+				await new Promise<void>(resolve => server.close(() => resolve()));
+			}
+		}
+	});
+
+	it('wraps every preview image URL, including non-HTTP schemes', async () => {
+		const thumbnail = "data:'); color:red;/*";
+		const icon = 'gemini://preview.test/icon';
+		const origin = createServer((_req, res) => {
+			res.setHeader('Content-Type', 'application/json');
+			res.end(JSON.stringify({ url: 'https://preview.test/', title: 'Preview', thumbnail, icon, player: { url: null } }));
+		});
+		await new Promise<void>(resolve => origin.listen(0, '127.0.0.1', resolve));
+		const address = origin.address();
+		assert(address && typeof address !== 'string');
+		const meta = await fetchMeta(true);
+		await Metas.update(meta.id, { summalyProxy: `http://127.0.0.1:${address.port}/` });
+		await fetchMeta(true);
+		try {
+			const ctx = { query: { url: 'https://preview.test/' }, set() {}, body: undefined as any };
+			await urlPreviewHandler(ctx as any);
+			for (const [name, value] of [['thumbnail', thumbnail], ['icon', icon]]) {
+				const url = new URL(ctx.body[name]);
+				assert.equal(url.origin, config.url);
+				assert.equal(url.pathname, '/proxy/preview.webp');
+				assert.equal(url.searchParams.get('url'), value);
+			}
+		} finally {
+			await Metas.update(meta.id, { summalyProxy: meta.summalyProxy });
+			await fetchMeta(true);
+			origin.closeAllConnections();
+			await new Promise<void>(resolve => origin.close(() => resolve()));
+		}
+	});
+
+	it('rejects spoofed original links on remote profiles and notes', async () => {
+		const resolver = new MockResolver();
+		const id = 'https://original-link.test/users/alice';
+		const actor = { id, type: 'Person', preferredUsername: 'alice', inbox: `${id}/inbox`, outbox: `${id}/outbox`, url: 'https://unrelated.test/@alice' };
+		await resolver._register(id, actor);
+		await assert.rejects(createPerson(id, resolver), /host mismatch/);
+		assert.equal(await Users.countBy({ uri: id }), 0);
+		actor.url = 'https://original-link.test/@alice';
+		await resolver._register(id, actor);
+		const person = await createPerson(id, resolver);
+		await assert.rejects(updatePerson(id, resolver, { ...actor, url: 'https://unrelated.test/@alice' }), /host mismatch/);
+		assert.equal((await UserProfiles.findOneByOrFail({ userId: person.id })).url, actor.url);
+		const post = { id: 'https://original-link.test/notes/one', type: 'Note', attributedTo: id, to: 'https://www.w3.org/ns/activitystreams#Public', content: 'test', url: 'https://unrelated.test/notes/one' };
+		await assert.rejects(createNote(post, resolver, true), /host mismatch/);
+		assert.equal(await Notes.countBy({ uri: post.id }), 0);
+		post.url = 'https://original-link.test/@alice/one';
+		assert.equal((await createNote(post, resolver, true))?.url, post.url);
 	});
 });

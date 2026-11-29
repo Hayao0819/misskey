@@ -1,4 +1,4 @@
-import { NoteFavorites } from '@/models/index.js';
+import { Notes, NoteFavorites } from '@/models/index.js';
 import { genId } from '@/misc/gen-id.js';
 import define from '../../../define.js';
 import { ApiError } from '../../../error.js';
@@ -41,6 +41,10 @@ export default define(meta, paramDef, async (ps, user) => {
 		if (e.id === '9725d0ce-ba28-4dde-95a7-2cbb2c15de24') throw new ApiError(meta.errors.noSuchNote);
 		throw e;
 	});
+
+	if (!await Notes.isVisibleForMe(note, user.id)) {
+		throw new ApiError(meta.errors.noSuchNote);
+	}
 
 	// if already favorited
 	const exist = await NoteFavorites.findOneBy({
